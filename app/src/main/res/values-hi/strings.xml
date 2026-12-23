@@ -1,0 +1,27 @@
+<resources>
+    <string name="app_name">Aatif Connect</string>
+    <string name="brand_title">AATIF CONNECT</string>
+    <string name="brand_tagline">स्वतंत्र रूप से जुड़ें। निजी रूप से संवाद करें।</string>
+    <string name="continue_with_google">Google के साथ जारी रखें</string>
+    <string name="nav_chats">चैट</string>
+    <string name="nav_calls">कॉल</string>
+    <string name="nav_nearby">नज़दीकी</string>
+    <string name="nav_communities">समुदाय</string>
+    <string name="nav_settings">सेटिंग्स</string>
+    <string name="status_online">ऑनलाइन</string>
+    <string name="status_offline">ऑफ़लाइन</string>
+    <string name="status_reconnecting">पुनः जुड़ रहा है</string>
+    <string name="status_ble_connected">ब्लूटूथ जुड़ा है</string>
+    <string name="search_hint">चैट, @यूज़रनेम, ग्रुप खोजें</string>
+    <string name="no_chats_title">अभी कोई बातचीत नहीं है</string>
+    <string name="no_chats_subtitle">बिना फ़ोन नंबर के @यूज़रनेम, QR कोड या लिंक से निजी रूप से जुड़ें।</string>
+    <string name="start_new_chat">नई बातचीत</string>
+    <string name="scan_qr_connect">QR कोड साझा करें</string>
+    <string name="no_calls_title">कोई कॉल इतिहास नहीं</string>
+    <string name="no_calls_subtitle">WebRTC द्वारा वास्तविक वॉइस और वीडियो कॉल करें।</string>
+    <string name="nearby_title">नियरबाय कनेक्ट</string>
+    <string name="nearby_subtitle">इंटरनेट के बिना ब्लूटूथ ऑफ़लाइन चैट (~10 मीटर)।</string>
+    <string name="lock_title">AATIF CONNECT लॉक है</string>
+    <string name="lock_subtitle">अनलॉक करने के लिए फ़िंगरप्रिंट या डिवाइस पिन सत्यापित करें।</string>
+    <string name="unlock_now">अनलॉक करें</string>
+</resources>

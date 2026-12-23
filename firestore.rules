@@ -1,0 +1,244 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-.]+$');
+    }
+
+    function isTimestampBound(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isBoundedStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is string);
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() <= 80 &&
+             data.username is string && data.username.size() >= 3 && data.username.size() <= 30 &&
+             data.accountType in ['INDIVIDUAL', 'BUSINESS'] &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             (!('bio' in data) || (data.bio is string && data.bio.size() <= 240)) &&
+             (!('country' in data) || (data.country is string && data.country.size() <= 60)) &&
+             (!('language' in data) || (data.language is string && data.language.size() <= 10)) &&
+             isTimestampBound(data.createdAt) &&
+             isTimestampBound(data.updatedAt);
+    }
+
+    function isValidPublicCard(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() <= 80 &&
+             data.username is string && data.username.size() >= 3 && data.username.size() <= 30 &&
+             data.accountType in ['INDIVIDUAL', 'BUSINESS'] &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             (!('bio' in data) || (data.bio is string && data.bio.size() <= 240)) &&
+             isTimestampBound(data.updatedAt);
+    }
+
+    function isValidUsernameDoc(data, handle) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.username is string && data.username == handle &&
+             data.username.size() >= 3 && data.username.size() <= 30 &&
+             isTimestampBound(data.createdAt);
+    }
+
+    function isValidChat(data) {
+      return data.title is string && data.title.size() <= 100 &&
+             isBoundedStringList(data.memberUids, 100) &&
+             data.memberUids.size() >= 1 &&
+             (!('lastMessage' in data) || (data.lastMessage is string && data.lastMessage.size() <= 500)) &&
+             isTimestampBound(data.createdAt) &&
+             isTimestampBound(data.updatedAt);
+    }
+
+    function isValidMessage(data, chatId) {
+      return data.chatId is string && data.chatId == chatId &&
+             data.senderId is string && data.senderId.size() <= 128 &&
+             isBoundedStringList(data.memberUids, 100) &&
+             data.text is string && data.text.size() <= 4000 &&
+             data.type is string && data.type in ['TEXT', 'VOICE', 'IMAGE', 'VIDEO', 'DOCUMENT', 'STICKER', 'GIF', 'SYSTEM'] &&
+             (!('mediaUri' in data) || (data.mediaUri is string && data.mediaUri.size() <= 500)) &&
+             isTimestampBound(data.createdAt) &&
+             isTimestampBound(data.updatedAt);
+    }
+
+    function isValidGroup(data) {
+      return data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+             data.ownerId is string && data.ownerId.size() <= 128 &&
+             isBoundedStringList(data.memberUids, 200) &&
+             isBoundedStringList(data.adminUids, 50) &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 300)) &&
+             (!('announcements' in data) || isBoundedStringList(data.announcements, 20)) &&
+             isTimestampBound(data.createdAt) &&
+             isTimestampBound(data.updatedAt);
+    }
+
+    function isValidCall(data) {
+      return data.callerId is string && data.callerId.size() <= 128 &&
+             data.calleeId is string && data.calleeId.size() <= 128 &&
+             isBoundedStringList(data.memberUids, 2) &&
+             data.memberUids.size() == 2 &&
+             data.callType in ['VOICE', 'VIDEO'] &&
+             data.state in ['RINGING', 'CONNECTING', 'CONNECTED', 'ENDED', 'REJECTED', 'MISSED'] &&
+             isTimestampBound(data.createdAt) &&
+             isTimestampBound(data.updatedAt);
+    }
+
+    // 1. Private User Profile (PII strictly owner-only)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId) && isOwner(userId) &&
+                       !('id' in incoming()) &&
+                       isValidUserProfile(incoming());
+      allow update: if isValidId(userId) && isOwner(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      match /devices/{deviceId} {
+        allow get, create, update, delete: if isValidId(deviceId) && isOwner(userId);
+        allow list: if isOwner(userId);
+      }
+
+      match /blocked/{blockedUid} {
+        allow get, create, update, delete: if isValidId(blockedUid) && isOwner(userId);
+        allow list: if isOwner(userId);
+      }
+    }
+
+    // 2. Public Discovery Card (NO email/phone PII)
+    match /publicProfiles/{userId} {
+      allow get: if isValidId(userId) && isSignedIn();
+      allow list: if false;
+      allow create: if isValidId(userId) && isOwner(userId) &&
+                       !('email' in incoming()) &&
+                       isValidPublicCard(incoming());
+      allow update: if isValidId(userId) && isOwner(userId) &&
+                       !('email' in incoming()) &&
+                       isValidPublicCard(incoming()) &&
+                       incoming().userId == existing().userId;
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    // 3. Unique Username Lookup (phone-number-free contact discovery)
+    match /usernames/{username} {
+      allow get: if isValidId(username) && isSignedIn();
+      allow list: if false;
+      allow create: if isValidId(username) && isSignedIn() && isValidUsernameDoc(incoming(), username);
+      allow update: if false;
+      allow delete: if isValidId(username) && isSignedIn() && existing().userId == request.auth.uid;
+    }
+
+    // 4. Chats & Messages
+    match /chats/{chatId} {
+      allow get: if isValidId(chatId) && isSignedIn() && request.auth.uid in existing().memberUids;
+      allow list: if isSignedIn() && request.auth.uid in existing().memberUids;
+      allow create: if isValidId(chatId) && isSignedIn() &&
+                       !('id' in incoming()) &&
+                       request.auth.uid in incoming().memberUids &&
+                       isValidChat(incoming());
+      allow update: if isValidId(chatId) && isSignedIn() &&
+                       isValidChat(incoming()) &&
+                       request.auth.uid in existing().memberUids &&
+                       incoming().createdAt == existing().createdAt;
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow get: if isValidId(messageId) && isSignedIn() && request.auth.uid in existing().memberUids;
+        allow list: if isSignedIn() && request.auth.uid in existing().memberUids;
+        allow create: if isValidId(messageId) && isSignedIn() &&
+                         !('id' in incoming()) &&
+                         incoming().senderId == request.auth.uid &&
+                         request.auth.uid in incoming().memberUids &&
+                         isValidMessage(incoming(), chatId);
+        allow update: if isValidId(messageId) && isSignedIn() &&
+                         isValidMessage(incoming(), chatId) &&
+                         request.auth.uid in existing().memberUids &&
+                         incoming().senderId == existing().senderId &&
+                         incoming().createdAt == existing().createdAt;
+        allow delete: if false;
+      }
+    }
+
+    // 5. Groups & Communities
+    match /groups/{groupId} {
+      allow get: if isValidId(groupId) && isSignedIn() && request.auth.uid in existing().memberUids;
+      allow list: if isSignedIn() && request.auth.uid in existing().memberUids;
+      allow create: if isValidId(groupId) && isSignedIn() &&
+                       incoming().ownerId == request.auth.uid &&
+                       request.auth.uid in incoming().adminUids &&
+                       request.auth.uid in incoming().memberUids &&
+                       isValidGroup(incoming());
+      allow update: if isValidId(groupId) && isSignedIn() &&
+                       isValidGroup(incoming()) &&
+                       request.auth.uid in existing().adminUids &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(groupId) && isSignedIn() && existing().ownerId == request.auth.uid;
+    }
+
+    // 6. WebRTC Calls & ICE Candidates
+    match /calls/{callId} {
+      allow get: if isValidId(callId) && isSignedIn() && request.auth.uid in existing().memberUids;
+      allow list: if isSignedIn() && request.auth.uid in existing().memberUids;
+      allow create: if isValidId(callId) && isSignedIn() &&
+                       incoming().callerId == request.auth.uid &&
+                       request.auth.uid in incoming().memberUids &&
+                       isValidCall(incoming());
+      allow update: if isValidId(callId) && isSignedIn() &&
+                       isValidCall(incoming()) &&
+                       request.auth.uid in existing().memberUids &&
+                       incoming().callerId == existing().callerId &&
+                       incoming().createdAt == existing().createdAt;
+      allow delete: if false;
+
+      match /candidates/{candidateId} {
+        allow get: if isValidId(candidateId) && isSignedIn() && request.auth.uid in existing().memberUids;
+        allow list: if isSignedIn() && request.auth.uid in existing().memberUids;
+        allow create: if isValidId(candidateId) && isSignedIn() &&
+                         incoming().senderId == request.auth.uid &&
+                         request.auth.uid in incoming().memberUids &&
+                         incoming().sdp is string && incoming().sdp.size() <= 1500 &&
+                         isTimestampBound(incoming().createdAt);
+        allow update, delete: if false;
+      }
+    }
+
+    // 7. Abuse & Problem Reports
+    match /reports/{reportId} {
+      allow get: if isValidId(reportId) && isSignedIn() && existing().reporterId == request.auth.uid;
+      allow list: if isSignedIn() && existing().reporterId == request.auth.uid;
+      allow create: if isValidId(reportId) && isSignedIn() &&
+                       incoming().reporterId == request.auth.uid &&
+                       incoming().reason is string && incoming().reason.size() <= 80 &&
+                       incoming().details is string && incoming().details.size() <= 500 &&
+                       isTimestampBound(incoming().createdAt);
+      allow update, delete: if false;
+    }
+  }
+}

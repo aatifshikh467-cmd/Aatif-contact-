@@ -1,0 +1,27 @@
+<resources>
+    <string name="app_name">Aatif Connect</string>
+    <string name="brand_title">AATIF CONNECT</string>
+    <string name="brand_tagline">آزادانہ جڑیں۔ نجی طور پر بات کریں۔</string>
+    <string name="continue_with_google">Google کے ساتھ جاری رکھیں</string>
+    <string name="nav_chats">چیٹس</string>
+    <string name="nav_calls">کالز</string>
+    <string name="nav_nearby">قریبی</string>
+    <string name="nav_communities">کمیونٹیز</string>
+    <string name="nav_settings">سیٹنگز</string>
+    <string name="status_online">آن لائن</string>
+    <string name="status_offline">آف لائن</string>
+    <string name="status_reconnecting">دوبارہ منسلک ہو رہا ہے</string>
+    <string name="status_ble_connected">بلوٹوتھ منسلک ہے</string>
+    <string name="search_hint">چیٹس، @یوزرنیم، گروپ تلاش کریں</string>
+    <string name="no_chats_title">ابھی کوئی گفتگو نہیں ہے</string>
+    <string name="no_chats_subtitle">بغیر فون نمبر کے @یوزرنیم، QR کوڈ یا لنک سے نجی طور پر جڑیں۔</string>
+    <string name="start_new_chat">نئی گفتگو</string>
+    <string name="scan_qr_connect">QR کوڈ شیئر کریں</string>
+    <string name="no_calls_title">کوئی کال ہسٹری نہیں</string>
+    <string name="no_calls_subtitle">WebRTC کے ذریعے حقیقی وائس اور ویڈیو کالز کریں۔</string>
+    <string name="nearby_title">نیئربائی کنیکٹ</string>
+    <string name="nearby_subtitle">انٹرنیٹ کے بغیر بلوٹوتھ آف لائن پیغام رسانی (~10 میٹر)۔</string>
+    <string name="lock_title">AATIF CONNECT لاک ہے</string>
+    <string name="lock_subtitle">ان لاک کرنے کے لیے فنگر پرنٹ یا ڈیوائس پن کی تصدیق کریں۔</string>
+    <string name="unlock_now">ان لاک کریں</string>
+</resources>

@@ -1,0 +1,6 @@
+{
+  "name": "Aatif Connect",
+  "description": "Private communication super app with Google sign-in, real-time messaging, WebRTC calling, Bluetooth Nearby Connect, and customizable themes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

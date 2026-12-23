@@ -1,0 +1,158 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private authenticated user profile containing email, preferences, privacy, security, and business settings.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "displayName": { "type": "string", "description": "Display name (max 80 chars)." },
+        "username": { "type": "string", "description": "Unique lowercase handle (3-30 chars)." },
+        "email": { "type": "string", "description": "Google account email (owner-only PII)." },
+        "photoUrl": { "type": "string" },
+        "bio": { "type": "string" },
+        "country": { "type": "string" },
+        "language": { "type": "string" },
+        "accountType": { "type": "string", "enum": ["INDIVIDUAL", "BUSINESS"] },
+        "onboardingComplete": { "type": "boolean" },
+        "online": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Submitted via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Submitted via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "username", "accountType", "createdAt", "updatedAt"]
+    },
+    "PublicUserCard": {
+      "title": "PublicUserCard",
+      "description": "PII-free public profile card for username discovery.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "username": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "bio": { "type": "string" },
+        "accountType": { "type": "string", "enum": ["INDIVIDUAL", "BUSINESS"] },
+        "online": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "username", "accountType", "updatedAt"]
+    },
+    "UsernameReservation": {
+      "title": "UsernameReservation",
+      "description": "Unique handle index mapping lowercase username to Firebase UID.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "username": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "username", "createdAt"]
+    },
+    "ChatSummary": {
+      "title": "ChatSummary",
+      "description": "Direct or group conversation metadata.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "groupChat": { "type": "boolean" },
+        "businessChat": { "type": "boolean" },
+        "memberUids": { "type": "array" },
+        "lastMessage": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "memberUids", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Message inside a chat with denormalized memberUids.",
+      "type": "object",
+      "properties": {
+        "chatId": { "type": "string" },
+        "senderId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "text": { "type": "string" },
+        "type": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["chatId", "senderId", "memberUids", "text", "type", "createdAt", "updatedAt"]
+    },
+    "GroupInfo": {
+      "title": "GroupInfo",
+      "description": "Group or community metadata and announcements.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "adminUids": { "type": "array" },
+        "community": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "ownerId", "memberUids", "adminUids", "createdAt", "updatedAt"]
+    },
+    "CallRecord": {
+      "title": "CallRecord",
+      "description": "WebRTC signaling session and call history record.",
+      "type": "object",
+      "properties": {
+        "callerId": { "type": "string" },
+        "calleeId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "callType": { "type": "string", "enum": ["VOICE", "VIDEO"] },
+        "state": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["callerId", "calleeId", "memberUids", "callType", "state", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private owner-only user profile and settings."
+    },
+    "/users/{userId}/devices/{deviceId}": {
+      "schema": "DeviceSession",
+      "description": "Active logged-in devices owned by userId."
+    },
+    "/users/{userId}/blocked/{blockedUid}": {
+      "schema": "BlockedUserDoc",
+      "description": "Users blocked by userId."
+    },
+    "/publicProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/PublicUserCard" },
+      "description": "PII-free discovery card readable by signed-in users."
+    },
+    "/usernames/{username}": {
+      "schema": { "$ref": "#/entities/UsernameReservation" },
+      "description": "Unique lowercase username reservation map."
+    },
+    "/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/ChatSummary" },
+      "description": "Direct and group chats scoped to memberUids."
+    },
+    "/chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Messages with denormalized memberUids for rule checks."
+    },
+    "/groups/{groupId}": {
+      "schema": { "$ref": "#/entities/GroupInfo" },
+      "description": "Groups and communities scoped to memberUids."
+    },
+    "/calls/{callId}": {
+      "schema": { "$ref": "#/entities/CallRecord" },
+      "description": "WebRTC SDP signaling & call history scoped to memberUids."
+    },
+    "/calls/{callId}/candidates/{candidateId}": {
+      "schema": "IceCandidateDoc",
+      "description": "WebRTC ICE candidates scoped to memberUids."
+    },
+    "/reports/{reportId}": {
+      "schema": "UserReport",
+      "description": "Abuse/problem reports submitted by authenticated users."
+    }
+  }
+}
